@@ -28,19 +28,28 @@ function isNewerVersion(latestTag, currentVer) {
   return false;
 }
 
-async function checkForUpdate() {
+async function checkForUpdate(force = false) {
   const manifest = chrome.runtime.getManifest();
   const currentVer = manifest.version;
-  $('#ver-badge').textContent = `v${currentVer}`;
-  if (manifest.update_url) return; // 商店安裝版由瀏覽器自動更新，不顯示外部下載提示
+  const badge = $('#ver-badge');
+  if (!force) badge.textContent = `v${currentVer}`;
+  if (manifest.update_url) {
+    badge.disabled = true;
+    badge.title = '由瀏覽器商店自動更新';
+    return;
+  }
+  if (force) {
+    badge.disabled = true;
+    badge.textContent = '檢查中…';
+  }
   try {
     const { updateCheck } = await chrome.storage.local.get('updateCheck');
     let info = updateCheck;
-    if (!info || !info.checkedAt || Date.now() - info.checkedAt >= UPDATE_CHECK_MS) {
-      const resp = await fetch(UPDATE_API, { headers: { Accept: 'application/vnd.github+json' } });
-      if (!resp.ok) return;
+    if (force || !info || !info.checkedAt || Date.now() - info.checkedAt >= UPDATE_CHECK_MS) {
+      const resp = await fetch(UPDATE_API, { headers: { Accept: 'application/vnd.github+json' }, cache: 'no-store' });
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
       const data = await resp.json();
-      if (!data?.tag_name || !data?.html_url) return;
+      if (!data?.tag_name || !data?.html_url) throw new Error('Invalid release response');
       info = { checkedAt: Date.now(), latestTag: data.tag_name, url: data.html_url };
       await chrome.storage.local.set({ updateCheck: info });
     }
@@ -51,10 +60,24 @@ async function checkForUpdate() {
       btn.title = `有新版本 ${tag}，點擊前往下載`;
       btn.dataset.url = info.url;
       btn.classList.remove('hidden');
-      $('#ver-badge').classList.add('hidden');
+      badge.classList.add('hidden');
+      return;
+    }
+    if (force) {
+      badge.textContent = '已是最新';
+      setTimeout(() => {
+        badge.textContent = `v${currentVer}`;
+        badge.disabled = false;
+      }, 1800);
     }
   } catch {
-    // 離線或 API 限流時靜默略過
+    if (force) {
+      badge.textContent = '檢查失敗';
+      setTimeout(() => {
+        badge.textContent = `v${currentVer}`;
+        badge.disabled = false;
+      }, 1800);
+    }
   }
 }
 
@@ -500,6 +523,8 @@ $('#btn-focus-tab').onclick = async () => {
   if (target != null) await chrome.tabs.update(target, { active: true });
   window.close();
 };
+
+$('#ver-badge').onclick = () => checkForUpdate(true);
 
 $('#btn-update').onclick = async () => {
   const url = $('#btn-update').dataset.url;

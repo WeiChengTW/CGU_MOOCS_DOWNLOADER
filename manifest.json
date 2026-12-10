@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "CGU MOOCS 教材下載",
-  "version": "1.4.1",
+  "version": "1.4.2",
   "description": "選課程、勾講義，一鍵下載長庚 MOOCS 教材（PDF / PPT 等）",
   "icons": {
     "16": "icons/icon16.png",

@@ -95,8 +95,16 @@
     border-radius: 999px;
     background: var(--surface);
     border: 1px solid var(--border);
-    font-size: 11px;
+    color: var(--fg-muted);
+    font: 11px system-ui, sans-serif;
+    cursor: pointer;
+    transition: border-color 0.15s ease, color 0.15s ease;
   }
+  .ver-badge:hover:not(:disabled) {
+    border-color: var(--accent);
+    color: var(--fg);
+  }
+  .ver-badge:disabled { cursor: default; opacity: 0.7; }
   .update-badge {
     padding: 2px 7px;
     border-radius: 999px;
@@ -533,7 +541,7 @@
     <div class="header-meta">
       <span id="conn-dot" class="status-dot"></span>
       <span id="conn-label">連線中</span>
-      <span id="ver-badge" class="ver-badge">v1.4.1</span>
+      <button id="ver-badge" class="ver-badge" type="button" title="點擊立即檢查更新">v1.4.2</button>
       <button id="btn-update" class="update-badge hidden" type="button" title="發現新版本，點擊前往下載"></button>
       <button id="btn-settings" class="icon-btn" title="設定下載路徑">⚙ 設定</button>
     </div>
