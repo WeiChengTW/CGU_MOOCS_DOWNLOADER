@@ -97,6 +97,18 @@
     border: 1px solid var(--border);
     font-size: 11px;
   }
+  .update-badge {
+    padding: 2px 7px;
+    border-radius: 999px;
+    border: none;
+    background: var(--accent);
+    color: var(--accent-fg);
+    font: 700 11px system-ui, sans-serif;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.15s ease;
+  }
+  .update-badge:hover { background: var(--accent-hover); }
 
   .icon-btn {
     margin-left: 2px;
@@ -228,11 +240,13 @@
   /* Course Select */
   .field-row {
     position: relative;
+    display: flex;
+    gap: 6px;
     margin-bottom: 8px;
   }
+  select#term,
   select#course {
-    width: 100%;
-    padding: 8px 32px 8px 10px;
+    padding: 8px 10px;
     border-radius: 8px;
     border: 1px solid var(--border);
     background: var(--surface);
@@ -241,12 +255,24 @@
     outline: none;
     cursor: pointer;
   }
+  select#term {
+    width: 96px;
+    flex-shrink: 0;
+  }
+  select#course {
+    flex: 1;
+    min-width: 0;
+    padding-right: 28px;
+  }
+  select#term:hover:not(:disabled),
   select#course:hover:not(:disabled),
   #search:hover:not(:disabled) { border-color: var(--selected-border); }
+  select#term:focus,
   select#course:focus {
     border-color: var(--accent);
     box-shadow: 0 0 0 3px var(--focus-ring);
   }
+  select#term:disabled,
   select#course:disabled { opacity: 0.6; cursor: not-allowed; }
 
   /* Spinner */
@@ -507,7 +533,8 @@
     <div class="header-meta">
       <span id="conn-dot" class="status-dot"></span>
       <span id="conn-label">連線中</span>
-      <span class="ver-badge">v1.3</span>
+      <span id="ver-badge" class="ver-badge">v1.4</span>
+      <button id="btn-update" class="update-badge hidden" type="button" title="發現新版本，點擊前往下載"></button>
       <button id="btn-settings" class="icon-btn" title="設定下載路徑">⚙ 設定</button>
     </div>
   </header>
@@ -537,6 +564,7 @@
     </details>
 
     <div class="field-row">
+      <select id="term" class="hidden" title="依學期篩選課程"></select>
       <select id="course"><option value="">載入課程中…</option></select>
     </div>
 

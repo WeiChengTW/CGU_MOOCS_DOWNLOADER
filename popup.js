@@ -6,12 +6,98 @@ const setStatus = (t) => ($('#status').textContent = t);
 let tabId = null;
 let isBusy = false;
 let busyTabId = null;
+let allCourses = []; // 完整課程清單（含 term / termSort）
 let fileItems = []; // 只存可下載的 file 項目
 let fileCheckboxes = []; // 對應 fileItems 的 checkbox DOM
 let sectionControls = []; // { row, checkbox, fileIndices, title }
 let lastClickedFileIdx = null;
 let loadSeq = 0;
 let downloadedSet = new Set(); // 這門課已下載過的講義 node
+
+const UPDATE_API = 'https://api.github.com/repos/WeiChengTW/CGU_MOOCS_DOWNLOADER/releases/latest';
+const UPDATE_CHECK_MS = 24 * 60 * 60 * 1000;
+
+function isNewerVersion(latestTag, currentVer) {
+  const parse = (v) => String(v || '').replace(/^v/i, '').split('.').map((n) => parseInt(n, 10) || 0);
+  const a = parse(latestTag);
+  const b = parse(currentVer);
+  const len = Math.max(a.length, b.length);
+  for (let i = 0; i < len; i++) {
+    if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) > (b[i] || 0);
+  }
+  return false;
+}
+
+async function checkForUpdate() {
+  const currentVer = chrome.runtime.getManifest().version;
+  $('#ver-badge').textContent = `v${currentVer}`;
+  try {
+    const { updateCheck } = await chrome.storage.local.get('updateCheck');
+    let info = updateCheck;
+    if (!info || !info.checkedAt || Date.now() - info.checkedAt >= UPDATE_CHECK_MS) {
+      const resp = await fetch(UPDATE_API, { headers: { Accept: 'application/vnd.github+json' } });
+      if (!resp.ok) return;
+      const data = await resp.json();
+      if (!data?.tag_name || !data?.html_url) return;
+      info = { checkedAt: Date.now(), latestTag: data.tag_name, url: data.html_url };
+      await chrome.storage.local.set({ updateCheck: info });
+    }
+    if (info?.latestTag && isNewerVersion(info.latestTag, currentVer)) {
+      const btn = $('#btn-update');
+      const tag = info.latestTag.startsWith('v') ? info.latestTag : `v${info.latestTag}`;
+      btn.textContent = `↑ ${tag}`;
+      btn.title = `有新版本 ${tag}，點擊前往下載`;
+      btn.dataset.url = info.url;
+      btn.classList.remove('hidden');
+      $('#ver-badge').classList.add('hidden');
+    }
+  } catch {
+    // 離線或 API 限流時靜默略過
+  }
+}
+
+function renderCourseOptions(termKey, preferredCid = '') {
+  const select = $('#course');
+  const prevCid = preferredCid || select.value;
+  const list = termKey === 'all' ? allCourses : allCourses.filter((c) => c.term === termKey);
+  select.innerHTML = `<option value="">— 選擇課程 (${list.length}) —</option>`;
+  for (const c of list) select.append(new Option(c.name, c.id));
+  if (prevCid && list.some((c) => c.id === prevCid)) {
+    select.value = prevCid;
+    return true;
+  }
+  return false;
+}
+
+function setupTermFilter(courses, currentCid, lastCid) {
+  allCourses = courses;
+  const termMap = new Map();
+  for (const c of courses) {
+    const key = c.term || 'other';
+    if (!termMap.has(key)) termMap.set(key, c.termSort ?? -1);
+  }
+  const sortedTerms = [...termMap.entries()].sort((a, b) => b[1] - a[1]);
+  const numericTerms = sortedTerms.filter(([k]) => k !== 'other');
+  const termSelect = $('#term');
+
+  // 優先對準使用者目前在 MOOCS 正在看的課程（含對應學期），否則預設最新學期 + 上次選擇
+  const currentCourse = currentCid ? courses.find((c) => c.id === currentCid) : null;
+  const targetCid = currentCourse ? currentCourse.id : lastCid;
+
+  if (sortedTerms.length >= 2 && numericTerms.length >= 1) {
+    termSelect.innerHTML = '';
+    for (const [k] of sortedTerms) {
+      termSelect.append(new Option(k === 'other' ? '其他' : k, k));
+    }
+    termSelect.append(new Option('全部學期', 'all'));
+    termSelect.value = currentCourse ? currentCourse.term : numericTerms[0][0];
+    termSelect.classList.remove('hidden');
+    return renderCourseOptions(termSelect.value, targetCid);
+  }
+
+  termSelect.classList.add('hidden');
+  return renderCourseOptions('all', targetCid);
+}
 
 // 外觀設定：system 時交給 CSS 的 color-scheme: light dark
 chrome.storage.local.get({ theme: SETTINGS_DEFAULTS.theme }).then(({ theme }) => {
@@ -333,6 +419,8 @@ async function download() {
 
 // ---- 初始化 ----
 
+checkForUpdate();
+
 (async () => {
   const bgStatus = await chrome.runtime.sendMessage({ type: 'getStatus' }).catch(() => null);
   if (bgStatus?.running) {
@@ -340,7 +428,8 @@ async function download() {
     busyTabId = bgStatus.tabId;
   }
 
-  const [tab] = await chrome.tabs.query({ url: 'https://moocs.cgu.edu.tw/*' });
+  const moocsTabs = await chrome.tabs.query({ url: 'https://moocs.cgu.edu.tw/*' });
+  const tab = moocsTabs.find((t) => t.active) || moocsTabs[0];
   if (!tab) {
     showEmpty(
       '尚未偵測到長庚 MOOCS 分頁',
@@ -369,7 +458,9 @@ async function download() {
   showMain();
   setConnState('idle', '讀取中');
   try {
-    const courses = await inPage(pageListCourses);
+    const res = await inPage(pageListCourses);
+    const courses = Array.isArray(res) ? res : res?.courses || [];
+    const currentCid = Array.isArray(res) ? null : res?.currentCid || null;
     if (!courses.length) {
       showEmpty(
         '尚未登入長庚 MOOCS',
@@ -380,14 +471,9 @@ async function download() {
     }
 
     setConnState('ready', '已連線');
-    const select = $('#course');
-    select.innerHTML = '<option value="">— 選擇課程 —</option>';
-    for (const c of courses) select.append(new Option(c.name, c.id));
-
-    // 記憶上次選擇的課程：若仍在清單中就自動載入
+    // 優先預選目前 MOOCS 分頁正在瀏覽的課程；若在首頁則預設最新學期 + 上次選擇
     const { lastCid } = await chrome.storage.local.get('lastCid').catch(() => ({}));
-    if (lastCid && courses.some((c) => c.id === lastCid)) {
-      select.value = lastCid;
+    if (setupTermFilter(courses, currentCid, lastCid)) {
       await loadItems();
     }
   } catch (e) {
@@ -413,46 +499,17 @@ $('#btn-focus-tab').onclick = async () => {
   window.close();
 };
 
+$('#btn-update').onclick = async () => {
+  const url = $('#btn-update').dataset.url;
+  if (url) await chrome.tabs.create({ url });
+  window.close();
+};
+
 $('#btn-settings').onclick = () => chrome.runtime.openOptionsPage();
 
-$('#course').onchange =() => loadItems().catch((e) => setStatus('讀取失敗：' + e.message));
-
-$('#search').oninput = () => applyFilter();
-$('#search-clear').onclick = () => {
-  $('#search').value = '';
-  $('#search').focus();
-  applyFilter();
-};
-
-$('#all').onchange = (e) => {
-  const checked = e.target.checked;
-  for (const cb of fileCheckboxes) {
-    if (!cb.closest('.item-row').classList.contains('hidden')) {
-      cb.checked = checked;
-    }
-  }
-  syncCheckStates();
-};
-
-$('#go').onclick = () =>
-  download().catch((e) => {
-    setStatus('下載失敗：' + e.message);
-    syncCheckStates();
-  });
-
-$('#btn-open-moocs').onclick = async () => {
-  if (tabId != null) {
-    await chrome.tabs.update(tabId, { active: true });
-  } else {
-    await chrome.tabs.create({ url: 'https://moocs.cgu.edu.tw/' });
-  }
-  window.close();
-};
-
-$('#btn-focus-tab').onclick = async () => {
-  const target = busyTabId ?? tabId;
-  if (target != null) await chrome.tabs.update(target, { active: true });
-  window.close();
+$('#term').onchange = () => {
+  renderCourseOptions($('#term').value);
+  loadItems().catch((e) => setStatus('讀取失敗：' + e.message));
 };
 
 $('#course').onchange = () => loadItems().catch((e) => setStatus('讀取失敗：' + e.message));

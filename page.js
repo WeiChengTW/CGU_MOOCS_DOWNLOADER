@@ -21,12 +21,109 @@ const SETTINGS_DEFAULTS = {
 async function pageListCourses() {
   const t = await (await fetch('/learn/mycourse/index.php')).text();
   const d = new DOMParser().parseFromString(t, 'text/html');
-  return [...d.querySelectorAll('a[onclick]')]
+
+  const parseTerm = (text) => {
+    if (!text) return null;
+    // 例如 115-1、114-2、114_2、114/2
+    let m = text.match(/(?:^|[^\d])(1\d{2}|\d{2})\s*[-_/]\s*([123])(?:[^\d]|$)/);
+    if (m) return { key: `${m[1]}-${m[2]}`, sort: Number(m[1]) * 10 + Number(m[2]) };
+    // 例如 114學年度第2學期、114學年上學期
+    m = text.match(/(1\d{2}|\d{2})\s*學年度?\s*第?\s*([123上下暑])/);
+    if (m) {
+      const sem = { '1': 1, '上': 1, '2': 2, '下': 2, '3': 3, '暑': 3 }[m[2]] || 0;
+      if (sem) return { key: `${m[1]}-${sem}`, sort: Number(m[1]) * 10 + sem };
+    }
+    // 例如 1142深度學習、1131_微積分
+    m = text.match(/(?:^|[\s[({（【])(1\d{2})([123])(?:$|[^\d])/);
+    if (m) return { key: `${m[1]}-${m[2]}`, sort: Number(m[1]) * 10 + Number(m[2]) };
+    return null;
+  };
+
+  // 1. 先從 /learn/mycourse/index.php 抓取課程（注意此頁有分頁，通常只含最近 1-2 學期）
+  const baseCourses = [...d.querySelectorAll('a[onclick]')]
     .map((a) => {
       const m = a.getAttribute('onclick').match(/chgCourse\((\d+),\s*1,\s*1\)/);
-      return m && { id: m[1], name: a.textContent.trim() };
+      if (!m) return null;
+      return { id: m[1], name: a.textContent.trim(), rowText: a.closest('tr')?.textContent || '' };
     })
     .filter(Boolean);
+
+  const baseIds = new Set(baseCourses.map((c) => c.id));
+  const merged = new Map();
+
+  // 2. 掃描同源 frames 與 /learn/sysbar.php 的完整課程 <select>（WMPro 頂部課程選單包含全部歷年課程）
+  const docs = [d];
+  const collectFrames = (w) => {
+    try {
+      if (w?.document) docs.push(w.document);
+      for (let i = 0; i < (w?.frames?.length || 0); i++) collectFrames(w.frames[i]);
+    } catch {}
+  };
+  collectFrames(window.top || window);
+
+  let currentCid = null;
+
+  const extractFromSelect = (doc, isLiveFrame) => {
+    for (const sel of doc.querySelectorAll('select')) {
+      const opts = [...sel.options]
+        .map((o) => ({ id: (o.value || '').trim(), name: o.textContent.trim() }))
+        .filter((o) => /^\d{5,}$/.test(o.id) && o.id !== '10000000' && o.name);
+      if (!opts.length) continue;
+      // 只要有任一課程 ID 與 mycourse/index.php 命中，即可確認這是完整的課程下拉選單
+      const hits = opts.filter((o) => baseIds.has(o.id)).length;
+      if (hits >= Math.min(2, baseIds.size) && hits > 0) {
+        if (isLiveFrame) {
+          const val = (sel.value || '').trim();
+          if (/^\d{5,}$/.test(val) && val !== '10000000') currentCid = val;
+        }
+        return opts;
+      }
+    }
+    return null;
+  };
+
+  let fullOpts = null;
+  for (let i = 0; i < docs.length; i++) {
+    // docs[0] 是 fetch 下來的 mycourse/index.php，docs[1..] 才是頁面上即時的 frames
+    fullOpts = extractFromSelect(docs[i], i > 0);
+    if (fullOpts && fullOpts.length > baseCourses.length) break;
+  }
+
+  // 若目前頁面 frames 找不到（例如停在非標準頁），再嘗試抓 WMPro 頂部選單頁
+  if ((!fullOpts || fullOpts.length <= baseCourses.length) && baseIds.size > 0) {
+    for (const path of ['/learn/sysbar.php', '/learn/my_sysbar.php']) {
+      try {
+        const resp = await fetch(path);
+        if (!resp.ok) continue;
+        const sdoc = new DOMParser().parseFromString(await resp.text(), 'text/html');
+        const found = extractFromSelect(sdoc, false);
+        if (found && found.length > (fullOpts?.length || 0)) {
+          fullOpts = found;
+          break;
+        }
+      } catch {}
+    }
+  }
+
+  // 合併（以完整選單順序優先，並保留 mycourse/index.php 任何額外項目）
+  for (const c of fullOpts || []) {
+    if (!merged.has(c.id)) merged.set(c.id, { id: c.id, name: c.name, rowText: '' });
+  }
+  for (const c of baseCourses) {
+    if (!merged.has(c.id)) merged.set(c.id, c);
+  }
+
+  const courses = [...merged.values()].map((c) => {
+    const term = parseTerm(c.name) || parseTerm(c.rowText);
+    return {
+      id: c.id,
+      name: c.name,
+      term: term ? term.key : 'other',
+      termSort: term ? term.sort : -1,
+    };
+  });
+
+  return { courses, currentCid };
 }
 
 async function pageListItems(cid) {
