@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>CGU MOOCS 教材下載 - 設定</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: light-dark(#f6f7f9, #161b25);
+    --fg: light-dark(#1e2638, #e7e9ef);
+    --muted: light-dark(#5d6579, #9aa1b2);
+    --border: light-dark(#dcdfe6, #2e3648);
+    --input: light-dark(#ffffff, #212839);
+    --accent: light-dark(#2d4a8a, #9db4ee);
+    --accent-hover: light-dark(#22396d, #b8c9f3);
+    --accent-fg: light-dark(#ffffff, #161b25);
+    --ok: light-dark(#3f8f5b, #6cc08a);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 20px 22px 24px; min-width: 380px; max-width: 560px; background: var(--bg); color: var(--fg); font: 13.5px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  section + section { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--border); }
+  h2 { margin: 0 0 12px; font-size: 13px; font-weight: 700; color: var(--muted); }
+  .item + .item { margin-top: 16px; }
+  .title { display: block; font-weight: 600; }
+  .hint { display: block; color: var(--muted); font-size: 12px; line-height: 1.55; margin-top: 2px; }
+  .row { display: flex; align-items: center; gap: 6px; margin-top: 6px; }
+  .prefix { color: var(--muted); }
+  input[type="text"], select { padding: 7px 9px; font: inherit; color: var(--fg); background: var(--input); border: 1px solid var(--border); border-radius: 8px; outline: none; }
+  input[type="text"] { flex: 1; min-width: 0; }
+  select { margin-top: 6px; }
+  input[type="text"]:focus, select:focus { border-color: var(--accent); }
+  .check { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; }
+  .check input { flex: none; margin: 4px 0 0; accent-color: var(--accent); }
+  .preview { margin-top: 14px; padding: 9px 11px; border-radius: 8px; border: 1px dashed var(--border); font-size: 12px; color: var(--muted); word-break: break-all; }
+  .preview b { color: var(--fg); font-weight: 500; }
+  .actions { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
+  button { padding: 6px 14px; font: 500 12.5px system-ui, sans-serif; border-radius: 8px; background: transparent; color: var(--fg); border: 1px solid var(--border); cursor: pointer; }
+  button:hover { border-color: var(--accent); }
+  button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  #saved { color: var(--ok); font-size: 12px; min-height: 1em; }
+  .footer { margin-top: 18px; font-size: 12px; color: var(--ok); min-height: 1.2em; }
+</style>
+</head>
+<body>
+  <section>
+    <h2>外觀</h2>
+    <div class="item">
+      <label class="title" for="theme">主題</label>
+      <select id="theme">
+        <option value="system">跟隨系統</option>
+        <option value="light">淺色</option>
+        <option value="dark">深色</option>
+      </select>
+    </div>
+  </section>
+
+  <section>
+    <h2>存放位置</h2>
+    <div class="item">
+      <label class="title" for="dir">下載資料夾</label>
+      <span class="hint">位於 Chrome 的「下載」資料夾內，可用 / 建立多層。留空則直接存在「下載」。</span>
+      <div class="row"><span class="prefix">下載/</span><input type="text" id="dir" placeholder="CGU_MOOCS"></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>檔案整理</h2>
+    <div class="item">
+      <label class="check"><input type="checkbox" id="numberPrefix">
+        <span><span class="title">檔名前加序號</span><span class="hint">照教材清單順序編號，資料夾排序就是上課順序</span></span>
+      </label>
+    </div>
+    <div class="item">
+      <label class="check"><input type="checkbox" id="sectionFolders">
+        <span><span class="title">依章節建立子資料夾</span><span class="hint">沒有章節的教材會直接放在課程資料夾</span></span>
+      </label>
+    </div>
+    <div class="item">
+      <label class="title" for="conflict">遇到同名檔案</label>
+      <select id="conflict">
+        <option value="uniquify">另存新名稱，例如「講義 (1).pdf」</option>
+        <option value="overwrite">覆蓋舊檔</option>
+        <option value="skip">略過，不重複下載</option>
+      </select>
+    </div>
+    <div class="preview">儲存位置預覽：<b id="preview"></b></div>
+  </section>
+
+  <section>
+    <h2>下載紀錄</h2>
+    <span class="hint">下載過的講義會在清單上標示「已下載」。</span>
+    <div class="actions"><button id="clear">清除紀錄</button></div>
+  </section>
+
+  <div id="saved" class="footer"></div>
+  <script src="page.js"></script>
+  <script src="options.js"></script>
+</body>
+</html>

@@ -3,24 +3,553 @@
 <head>
 <meta charset="utf-8">
 <style>
-  body { width: 420px; font: 13px system-ui, sans-serif; margin: 10px; }
-  select, button { width: 100%; padding: 6px; margin: 4px 0; font-size: 13px; }
-  #items { max-height: 360px; overflow-y: auto; border: 1px solid #ccc; padding: 4px; }
-  #items label { display: block; padding: 3px 0; }
-  #status { color: #555; margin-top: 6px; white-space: pre-wrap; }
-  .note { background: #fff4e5; border: 1px solid #f0b36a; padding: 6px 8px; margin-bottom: 6px; line-height: 1.5; }
+  /* 「講義與螢光筆」：紙白底、藍黑墨水、勾選 = 螢光筆劃過 */
+  :root {
+    color-scheme: light dark;
+    --bg: light-dark(#f6f7f9, #161b25);
+    --card: light-dark(#ffffff, #1c2230);
+    --surface: light-dark(#ffffff, #212839);
+    --surface-hover: light-dark(#eef0f4, #283044);
+    --selected-bg: light-dark(#e8ecf6, rgba(140, 165, 230, 0.14));
+    --selected-border: light-dark(#b9c3dd, rgba(140, 165, 230, 0.38));
+    --hl: light-dark(#ffeb85, rgba(250, 204, 21, 0.38));
+    --section-bg: light-dark(#edeff3, #232a3a);
+    --fg: light-dark(#1e2638, #e7e9ef);
+    --fg-muted: light-dark(#5d6579, #9aa1b2);
+    --border: light-dark(#dcdfe6, #2e3648);
+    --accent: light-dark(#2d4a8a, #9db4ee);
+    --accent-hover: light-dark(#22396d, #b8c9f3);
+    --accent-fg: light-dark(#ffffff, #161b25);
+    --warn-bg: light-dark(#eef0f4, #1c2230);
+    --warn-border: light-dark(#dcdfe6, #2e3648);
+    --warn-fg: light-dark(#3e475c, #c3c8d4);
+    --busy-bg: light-dark(#e8ecf6, rgba(140, 165, 230, 0.14));
+    --busy-border: light-dark(#b9c3dd, rgba(140, 165, 230, 0.38));
+    --busy-fg: light-dark(#22396d, #b8c9f3);
+    --dot-idle: light-dark(#9aa1b2, #5b6376);
+    --dot-ready: light-dark(#3f8f5b, #6cc08a);
+    --dot-busy: light-dark(#2d4a8a, #9db4ee);
+    --skeleton: light-dark(#e6e8ed, #212839);
+    --skeleton-hi: light-dark(#f2f3f6, #2a3246);
+    --scroll-thumb: light-dark(#c9cdd6, #384156);
+  }
+
+
+  * { box-sizing: border-box; }
+  body {
+    width: 440px;
+    margin: 0;
+    padding: 12px 14px 14px;
+    background: var(--bg);
+    color: var(--fg);
+    font: 13px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+
+  /* Header */
+  .header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-bottom: 10px;
+    margin-bottom: 10px;
+    border-bottom: 1px solid var(--border);
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .brand img {
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+  }
+  .brand-title {
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+  .header-meta {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11.5px;
+    color: var(--fg-muted);
+  }
+  .status-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--dot-idle);
+    display: inline-block;
+  }
+  .status-dot.ready { background: var(--dot-ready); }
+  .status-dot.busy {
+    background: var(--dot-busy);
+    box-shadow: 0 0 0 3px var(--selected-bg);
+  }
+  .ver-badge {
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    font-size: 11px;
+  }
+
+  .icon-btn {
+    margin-left: 2px;
+    padding: 3px 9px;
+    border: 1px solid var(--selected-border);
+    border-radius: 999px;
+    background: var(--selected-bg);
+    color: var(--accent);
+    font: 600 11.5px system-ui, sans-serif;
+    cursor: pointer;
+  }
+  .icon-btn:hover { border-color: var(--accent); }
+
+  /* 鍵盤操作時顯示焦點 */
+  button:focus-visible,
+  select:focus-visible,
+  input:focus-visible,
+  summary:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  /* Empty State */
+  #empty-state {
+    display: none;
+    text-align: center;
+    padding: 28px 18px 20px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+  }
+  .empty-icon {
+    width: 44px;
+    height: 44px;
+    margin: 0 auto 10px;
+    border-radius: 12px;
+    background: var(--selected-bg);
+    color: var(--accent);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+  }
+  .empty-title {
+    font-size: 14.5px;
+    font-weight: 700;
+    margin-bottom: 6px;
+  }
+  .empty-desc {
+    font-size: 12.5px;
+    color: var(--fg-muted);
+    margin-bottom: 16px;
+    line-height: 1.55;
+  }
+
+  /* Busy Banner */
+  #busy-banner {
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background: var(--busy-bg);
+    border: 1px solid var(--busy-border);
+    color: var(--busy-fg);
+    border-radius: 9px;
+    padding: 9px 11px;
+    margin-bottom: 10px;
+    font-size: 12.5px;
+  }
+  #busy-banner .busy-text {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+  #busy-banner .busy-msg {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-weight: 600;
+  }
+  #btn-focus-tab {
+    flex-shrink: 0;
+    width: auto;
+    padding: 4px 10px;
+    font-size: 12px;
+    border-radius: 6px;
+    background: var(--accent);
+    color: var(--accent-fg);
+    border: none;
+    cursor: pointer;
+  }
+  #btn-focus-tab:hover { background: var(--accent-hover); }
+
+  /* Collapsible Notice */
+  details.notice {
+    background: var(--warn-bg);
+    border: 1px solid var(--warn-border);
+    color: var(--warn-fg);
+    border-radius: 8px;
+    padding: 6px 10px;
+    margin-bottom: 10px;
+    font-size: 12px;
+  }
+  details.notice summary {
+    cursor: pointer;
+    font-weight: 500;
+    list-style: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    user-select: none;
+  }
+  details.notice summary::-webkit-details-marker { display: none; }
+  details.notice summary::after {
+    content: "展開說明";
+    font-size: 11px;
+    font-weight: 500;
+    opacity: 0.8;
+  }
+  details.notice[open] summary::after { content: "收合"; }
+  details.notice .notice-body {
+    margin-top: 6px;
+    padding-top: 6px;
+    border-top: 1px solid var(--warn-border);
+    line-height: 1.55;
+  }
+
+  /* Course Select */
+  .field-row {
+    position: relative;
+    margin-bottom: 8px;
+  }
+  select#course {
+    width: 100%;
+    padding: 8px 32px 8px 10px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--fg);
+    font: inherit;
+    outline: none;
+    cursor: pointer;
+  }
+  select#course:hover:not(:disabled),
+  #search:hover:not(:disabled) { border-color: var(--selected-border); }
+  select#course:focus { border-color: var(--accent); }
+  select#course:disabled { opacity: 0.6; cursor: not-allowed; }
+
+  /* Spinner */
+  .spinner {
+    width: 14px;
+    height: 14px;
+    border: 2px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    display: inline-block;
+    flex-shrink: 0;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Toolbar: search + select all */
+  .toolbar {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 8px;
+  }
+  .search-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+  }
+  #search {
+    width: 100%;
+    padding: 7px 28px 7px 10px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--fg);
+    font: inherit;
+    outline: none;
+  }
+  #search:focus { border-color: var(--accent); }
+  #search::placeholder { color: var(--fg-muted); }
+  #search-clear {
+    position: absolute;
+    right: 6px;
+    width: 20px;
+    height: 20px;
+    border: none;
+    background: transparent;
+    color: var(--fg-muted);
+    cursor: pointer;
+    border-radius: 50%;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    padding: 0;
+  }
+  #search-clear:hover { background: var(--surface-hover); color: var(--fg); }
+
+  .select-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 2px 4px;
+    font-size: 12.5px;
+  }
+  .select-all-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    font-weight: 600;
+    user-select: none;
+  }
+  .link-btn {
+    margin-left: 10px;
+    padding: 1px 8px;
+    border: 1px solid var(--selected-border);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--accent);
+    font: 600 11.5px system-ui, sans-serif;
+    cursor: pointer;
+  }
+  .link-btn:hover { background: var(--selected-bg); }
+  .dl-badge {
+    margin-left: auto;
+    flex-shrink: 0;
+    padding: 0 6px;
+    border-radius: 999px;
+    background: var(--section-bg);
+    color: var(--fg-muted);
+    font-size: 11px;
+    white-space: nowrap;
+  }
+  .item-row.downloaded .item-title { color: var(--fg-muted); }
+  .hint-shift {
+    font-size: 11px;
+    color: var(--fg-muted);
+  }
+
+  /* Items List */
+  #items {
+    height: 300px;
+    overflow-y: auto;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--card);
+    padding: 5px;
+  }
+  #items::-webkit-scrollbar { width: 6px; }
+  #items::-webkit-scrollbar-track { background: transparent; }
+  #items::-webkit-scrollbar-thumb {
+    background: var(--scroll-thumb);
+    border-radius: 999px;
+  }
+  .list-placeholder {
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--fg-muted);
+    font-size: 12.5px;
+    padding: 16px;
+    text-align: center;
+  }
+
+  .section-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 7px;
+    padding: 7px 8px;
+    margin: 6px 0 2px;
+    line-height: 1.4;
+    border-radius: 6px;
+    background: var(--section-bg);
+    font-weight: 700;
+    font-size: 12px;
+    color: var(--fg);
+    cursor: pointer;
+    user-select: none;
+  }
+  .section-row:first-child { margin-top: 0; }
+  .section-row .sec-count {
+    margin-left: auto;
+    flex-shrink: 0;
+    white-space: nowrap;
+    padding: 0 7px;
+    border-radius: 999px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    font-weight: 500;
+    font-size: 11px;
+    color: var(--fg-muted);
+  }
+
+  .item-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 6px 8px;
+    margin: 1px 0;
+    border-radius: 6px;
+    border: 1px solid transparent;
+    cursor: pointer;
+    user-select: none;
+    transition: background 0.12s ease, border-color 0.12s ease;
+  }
+  .item-row:hover { background: var(--surface-hover); }
+  .item-row.checked .item-title {
+    background: linear-gradient(transparent 48%, var(--hl) 48%, var(--hl) 94%, transparent 94%);
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+  }
+  .item-row input[type="checkbox"],
+  .section-row input[type="checkbox"],
+  .select-all-label input[type="checkbox"] {
+    accent-color: var(--accent);
+    margin: 2px 0 0;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .select-all-label input[type="checkbox"] { margin-top: 0; }
+  .item-title {
+    word-break: break-word;
+    line-height: 1.4;
+  }
+
+  /* Skeleton Loading */
+  .skeleton-wrap {
+    padding: 6px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .skeleton-line {
+    height: 26px;
+    border-radius: 6px;
+    background: linear-gradient(90deg, var(--skeleton) 25%, var(--skeleton-hi) 50%, var(--skeleton) 75%);
+    background-size: 200% 100%;
+    animation: shimmer 1.2s infinite;
+  }
+  @keyframes shimmer {
+    0% { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+  }
+
+  /* Primary Button & Footer */
+  .btn-primary {
+    width: 100%;
+    padding: 9.5px 14px;
+    border: none;
+    border-radius: 8px;
+    background: var(--accent);
+    color: var(--accent-fg);
+    font: 600 13.5px system-ui, sans-serif;
+    cursor: pointer;
+    transition: background 0.15s ease, transform 0.12s ease;
+  }
+  .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+  .btn-primary:active:not(:disabled) { transform: scale(0.99); }
+  .btn-primary:disabled {
+    background: var(--section-bg);
+    color: var(--fg-muted);
+    box-shadow: none;
+    cursor: not-allowed;
+  }
+
+  .footer {
+    margin-top: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  #status {
+    font-size: 12px;
+    color: var(--fg-muted);
+    min-height: 16px;
+    white-space: pre-wrap;
+  }
+  .hidden { display: none !important; }
 </style>
 </head>
 <body>
-  <div class="note">
-    ⚠️ 下載還沒跑完時，不要在 MOOCS 網站上切換課程，否則可能下載到錯的檔案。<br>
-    ℹ️ 讀取教材清單時，MOOCS 分頁顯示的課程可能會跟著變，重新整理那個分頁就好。
-  </div>
-  <select id="course"><option value="">載入課程中…</option></select>
-  <label><input type="checkbox" id="all"> 全選</label>
-  <div id="items"></div>
-  <button id="go" disabled>下載勾選的講義</button>
-  <div id="status"></div>
+  <header class="header">
+    <div class="brand">
+      <img src="icons/icon48.png" alt="">
+      <span class="brand-title">CGU MOOCS 教材下載</span>
+    </div>
+    <div class="header-meta">
+      <span id="conn-dot" class="status-dot"></span>
+      <span id="conn-label">連線中</span>
+      <span class="ver-badge">v1.1</span>
+      <button id="btn-settings" class="icon-btn" title="設定下載路徑">⚙ 設定</button>
+    </div>
+  </header>
+
+  <section id="empty-state">
+    <div class="empty-icon">📚</div>
+    <div id="empty-title" class="empty-title">尚未偵測到長庚 MOOCS 分頁</div>
+    <div id="empty-desc" class="empty-desc">請先開啟並登入長庚 MOOCS 網站，再重新點開此擴充功能。</div>
+    <button id="btn-open-moocs" class="btn-primary">前往長庚 MOOCS</button>
+  </section>
+
+  <main id="main-ui" class="hidden">
+    <div id="busy-banner">
+      <div class="busy-text">
+        <span class="spinner"></span>
+        <span id="busy-msg" class="busy-msg">目前正在背景下載中…</span>
+      </div>
+      <button id="btn-focus-tab">查看進度</button>
+    </div>
+
+    <details class="notice">
+      <summary>⚠️ 下載期間請勿在 MOOCS 網頁切換課程</summary>
+      <div class="notice-body">
+        • 下載還沒跑完時，請勿在 MOOCS 網站上切換課程，否則可能下載到錯的檔案。<br>
+        • 讀取教材清單時，MOOCS 分頁顯示的課程可能會跟著切換，重新整理該分頁即可。
+      </div>
+    </details>
+
+    <div class="field-row">
+      <select id="course"><option value="">載入課程中…</option></select>
+    </div>
+
+    <div class="toolbar">
+      <div class="search-wrap">
+        <input type="text" id="search" placeholder="搜尋講義名稱或章節…" autocomplete="off" disabled>
+        <button id="search-clear" type="button" title="清除搜尋">×</button>
+      </div>
+      <div class="select-bar">
+        <label class="select-all-label">
+          <input type="checkbox" id="all" disabled>
+          <span>全選</span>
+        </label>
+        <button id="select-new" type="button" class="link-btn hidden" title="只勾選還沒下載過的講義">只選新的</button>
+        <span id="count-info" class="hint-shift" style="margin-left:auto">按住 Shift 可連選</span>
+      </div>
+    </div>
+
+    <div id="items">
+      <div class="list-placeholder">請先選擇課程以載入教材清單</div>
+    </div>
+
+    <div class="footer">
+      <button id="go" class="btn-primary" disabled>下載勾選的講義</button>
+      <div id="status"></div>
+    </div>
+  </main>
+
   <script src="page.js"></script>
   <script src="popup.js"></script>
 </body>
