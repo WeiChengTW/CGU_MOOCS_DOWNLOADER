@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<style>
+  body { width: 420px; font: 13px system-ui, sans-serif; margin: 10px; }
+  select, button { width: 100%; padding: 6px; margin: 4px 0; font-size: 13px; }
+  #items { max-height: 360px; overflow-y: auto; border: 1px solid #ccc; padding: 4px; }
+  #items label { display: block; padding: 3px 0; }
+  #status { color: #555; margin-top: 6px; white-space: pre-wrap; }
+  .note { background: #fff4e5; border: 1px solid #f0b36a; padding: 6px 8px; margin-bottom: 6px; line-height: 1.5; }
+</style>
+</head>
+<body>
+  <div class="note">
+    ⚠️ 下載還沒跑完時，不要在 MOOCS 網站上切換課程，否則可能下載到錯的檔案。<br>
+    ℹ️ 讀取教材清單時，MOOCS 分頁顯示的課程可能會跟著變，重新整理那個分頁就好。
+  </div>
+  <select id="course"><option value="">載入課程中…</option></select>
+  <label><input type="checkbox" id="all"> 全選</label>
+  <div id="items"></div>
+  <button id="go" disabled>下載勾選的講義</button>
+  <div id="status"></div>
+  <script src="page.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

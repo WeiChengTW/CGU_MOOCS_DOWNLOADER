@@ -1,0 +1,10 @@
+{
+  "manifest_version": 3,
+  "name": "CGU MOOCS 教材下載",
+  "version": "1.0",
+  "description": "選課程、勾講義，一鍵下載長庚 MOOCS 教材（PDF / PPT 等）",
+  "permissions": ["scripting", "downloads", "tabs"],
+  "host_permissions": ["https://moocs.cgu.edu.tw/*"],
+  "background": { "service_worker": "background.js" },
+  "action": { "default_popup": "popup.html" }
+}
