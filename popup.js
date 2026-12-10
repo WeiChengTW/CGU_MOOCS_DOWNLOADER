@@ -29,8 +29,10 @@ function isNewerVersion(latestTag, currentVer) {
 }
 
 async function checkForUpdate() {
-  const currentVer = chrome.runtime.getManifest().version;
+  const manifest = chrome.runtime.getManifest();
+  const currentVer = manifest.version;
   $('#ver-badge').textContent = `v${currentVer}`;
+  if (manifest.update_url) return; // 商店安裝版由瀏覽器自動更新，不顯示外部下載提示
   try {
     const { updateCheck } = await chrome.storage.local.get('updateCheck');
     let info = updateCheck;
