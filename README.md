@@ -16,10 +16,14 @@
 
 ## 安裝方式
 
-1. 前往 [Releases 頁面](https://github.com/WeiChengTW/CGU_MOOCS_DOWNLOADER/releases/latest) 下載最新版本的 `CGU_MOOCS_DOWNLOADER-v*.zip` 並解壓縮到不會隨意刪除的資料夾。
+1. 前往 [Releases 頁面](https://github.com/WeiChengTW/CGU_MOOCS_DOWNLOADER/releases/latest) 下載最新版本的 `CGU_MOOCS_DOWNLOADER-v*.zip`（不要選 Source code）並解壓縮到不會隨意刪除的資料夾。
+
+   <img src="docs/install-step1-release.png" alt="從 GitHub Releases 下載最新 zip 檔案" width="500">
+
 2. 開啟 Chrome（或 Edge），在網址列輸入 `chrome://extensions`（Edge 為 `edge://extensions`）。
-3. 開啟右上角的 **「開發人員模式」**。
-4. 點選 **「載入未封裝項目」**，選擇剛才解壓縮出來的資料夾即可完成安裝。
+3. 開啟右上角的 **「開發人員模式」**，接著點選 **「載入未封裝項目」**，選擇剛才解壓縮出來的資料夾即可完成安裝。
+
+   <img src="docs/install-step2-load.png" alt="開啟開發人員模式並載入未封裝項目" width="520">
 
 ### 如何更新
 
