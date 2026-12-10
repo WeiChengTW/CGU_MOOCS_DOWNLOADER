@@ -3,35 +3,37 @@
 <head>
 <meta charset="utf-8">
 <style>
-  /* 「講義與螢光筆」：紙白底、藍黑墨水、勾選 = 螢光筆劃過 */
+  /* 長庚大學雙代表色：長庚橘 (#F39800 / #E39800) × 學院紫 (#5B3496) */
   :root {
     color-scheme: light dark;
-    --bg: light-dark(#f6f7f9, #161b25);
-    --card: light-dark(#ffffff, #1c2230);
-    --surface: light-dark(#ffffff, #212839);
-    --surface-hover: light-dark(#eef0f4, #283044);
-    --selected-bg: light-dark(#e8ecf6, rgba(140, 165, 230, 0.14));
-    --selected-border: light-dark(#b9c3dd, rgba(140, 165, 230, 0.38));
-    --hl: light-dark(#ffeb85, rgba(250, 204, 21, 0.38));
-    --section-bg: light-dark(#edeff3, #232a3a);
-    --fg: light-dark(#1e2638, #e7e9ef);
-    --fg-muted: light-dark(#5d6579, #9aa1b2);
-    --border: light-dark(#dcdfe6, #2e3648);
-    --accent: light-dark(#2d4a8a, #9db4ee);
-    --accent-hover: light-dark(#22396d, #b8c9f3);
-    --accent-fg: light-dark(#ffffff, #161b25);
-    --warn-bg: light-dark(#eef0f4, #1c2230);
-    --warn-border: light-dark(#dcdfe6, #2e3648);
-    --warn-fg: light-dark(#3e475c, #c3c8d4);
-    --busy-bg: light-dark(#e8ecf6, rgba(140, 165, 230, 0.14));
-    --busy-border: light-dark(#b9c3dd, rgba(140, 165, 230, 0.38));
-    --busy-fg: light-dark(#22396d, #b8c9f3);
-    --dot-idle: light-dark(#9aa1b2, #5b6376);
-    --dot-ready: light-dark(#3f8f5b, #6cc08a);
-    --dot-busy: light-dark(#2d4a8a, #9db4ee);
-    --skeleton: light-dark(#e6e8ed, #212839);
-    --skeleton-hi: light-dark(#f2f3f6, #2a3246);
-    --scroll-thumb: light-dark(#c9cdd6, #384156);
+    --bg: light-dark(#faf8fc, #14101d);
+    --card: light-dark(#ffffff, #1c1629);
+    --surface: light-dark(#ffffff, #231c33);
+    --surface-hover: light-dark(#f3effa, #2b2240);
+    --selected-bg: light-dark(#f3eefb, rgba(168, 128, 245, 0.16));
+    --selected-border: light-dark(#c5b0ea, rgba(181, 146, 246, 0.42));
+    --selected-hover: light-dark(#eae1f8, rgba(168, 128, 245, 0.24));
+    --focus-ring: light-dark(rgba(227, 152, 0, 0.24), rgba(243, 152, 0, 0.28));
+    --section-bg: light-dark(#f0ebf8, #261e38);
+    --fg: light-dark(#1e1533, #f4f0fa);
+    --fg-muted: light-dark(#655b7a, #a59bb8);
+    --border: light-dark(#e2daf0, #352b4d);
+    --purple: light-dark(#5b3496, #b592f6);
+    --accent: light-dark(#e39800, #f39800);
+    --accent-hover: light-dark(#c98600, #ffa91c);
+    --accent-fg: light-dark(#1e1533, #1a1228);
+    --warn-bg: light-dark(#fef6e4, rgba(243, 152, 0, 0.12));
+    --warn-border: light-dark(#f2d28b, rgba(243, 152, 0, 0.34));
+    --warn-fg: light-dark(#6b4400, #ffd07a);
+    --busy-bg: light-dark(#f3eefb, rgba(168, 128, 245, 0.16));
+    --busy-border: light-dark(#c5b0ea, rgba(181, 146, 246, 0.42));
+    --busy-fg: light-dark(#4b2882, #d4beff);
+    --dot-idle: light-dark(#9e95b0, #665c7a);
+    --dot-ready: light-dark(#2e8b57, #5cd690);
+    --dot-busy: light-dark(#e39800, #f39800);
+    --skeleton: light-dark(#ede7f5, #231c33);
+    --skeleton-hi: light-dark(#f7f4fc, #2e2544);
+    --scroll-thumb: light-dark(#cfc4e3, #42365e);
   }
 
 
@@ -241,7 +243,10 @@
   }
   select#course:hover:not(:disabled),
   #search:hover:not(:disabled) { border-color: var(--selected-border); }
-  select#course:focus { border-color: var(--accent); }
+  select#course:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--focus-ring);
+  }
   select#course:disabled { opacity: 0.6; cursor: not-allowed; }
 
   /* Spinner */
@@ -279,7 +284,10 @@
     font: inherit;
     outline: none;
   }
-  #search:focus { border-color: var(--accent); }
+  #search:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--focus-ring);
+  }
   #search::placeholder { color: var(--fg-muted); }
   #search-clear {
     position: absolute;
@@ -320,7 +328,7 @@
     border: 1px solid var(--selected-border);
     border-radius: 999px;
     background: transparent;
-    color: var(--accent);
+    color: var(--purple);
     font: 600 11.5px system-ui, sans-serif;
     cursor: pointer;
   }
@@ -368,13 +376,16 @@
   }
 
   .section-row {
+    position: sticky;
+    top: -5px;
+    z-index: 2;
     display: flex;
     align-items: flex-start;
     gap: 7px;
-    padding: 7px 8px;
-    margin: 6px 0 2px;
+    padding: 7px 9px;
+    margin: 6px 0 3px;
     line-height: 1.4;
-    border-radius: 6px;
+    border-radius: 7px;
     background: var(--section-bg);
     font-weight: 700;
     font-size: 12px;
@@ -400,24 +411,28 @@
     display: flex;
     align-items: flex-start;
     gap: 8px;
-    padding: 6px 8px;
-    margin: 1px 0;
-    border-radius: 6px;
+    padding: 7px 9px;
+    margin: 2px 0;
+    border-radius: 7px;
     border: 1px solid transparent;
     cursor: pointer;
     user-select: none;
     transition: background 0.12s ease, border-color 0.12s ease;
   }
   .item-row:hover { background: var(--surface-hover); }
+  .item-row.checked {
+    background: var(--selected-bg);
+    border-color: var(--selected-border);
+  }
+  .item-row.checked:hover { background: var(--selected-hover); }
   .item-row.checked .item-title {
-    background: linear-gradient(transparent 48%, var(--hl) 48%, var(--hl) 94%, transparent 94%);
-    -webkit-box-decoration-break: clone;
-    box-decoration-break: clone;
+    color: var(--fg);
+    font-weight: 500;
   }
   .item-row input[type="checkbox"],
   .section-row input[type="checkbox"],
   .select-all-label input[type="checkbox"] {
-    accent-color: var(--accent);
+    accent-color: var(--purple);
     margin: 2px 0 0;
     cursor: pointer;
     flex-shrink: 0;
@@ -492,7 +507,7 @@
     <div class="header-meta">
       <span id="conn-dot" class="status-dot"></span>
       <span id="conn-label">連線中</span>
-      <span class="ver-badge">v1.2</span>
+      <span class="ver-badge">v1.3</span>
       <button id="btn-settings" class="icon-btn" title="設定下載路徑">⚙ 設定</button>
     </div>
   </header>

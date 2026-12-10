@@ -215,25 +215,26 @@ function pageOverlay(s) {
       }
       #cgu-dl-overlay {
         color-scheme: light dark;
-        --cgu-bg: light-dark(#ffffff, #1c2230);
-        --cgu-fg: light-dark(#1e2638, #e7e9ef);
-        --cgu-sub: light-dark(#5d6579, #9aa1b2);
-        --cgu-border: light-dark(#dcdfe6, #2e3648);
-        --cgu-track: light-dark(#e6e8ed, #2a3246);
-        --cgu-accent: light-dark(#2d4a8a, #9db4ee);
-        --cgu-accent-hover: light-dark(#22396d, #b8c9f3);
+        --cgu-bg: light-dark(#faf8fc, #1c1629);
+        --cgu-fg: light-dark(#1e1533, #f4f0fa);
+        --cgu-sub: light-dark(#655b7a, #a59bb8);
+        --cgu-border: light-dark(#e2daf0, #352b4d);
+        --cgu-track: light-dark(#ebe4f5, #2b2240);
+        --cgu-accent: light-dark(#e39800, #f39800);
+        --cgu-accent-hover: light-dark(#c98600, #ffa91c);
+        --cgu-accent-fg: light-dark(#1e1533, #1a1228);
         --cgu-danger-bg: light-dark(#fef2f2, rgba(239, 68, 68, 0.14));
         --cgu-danger-fg: light-dark(#dc2626, #f87171);
         --cgu-danger-border: light-dark(#fecaca, rgba(239, 68, 68, 0.35));
-        --cgu-warn-bg: light-dark(#eef0f4, #232a3a);
-        --cgu-warn-fg: light-dark(#3e475c, #c3c8d4);
-        --cgu-notes-bg: light-dark(#f6f7f9, #161b25);
-        --cgu-ok: light-dark(#3f8f5b, #6cc08a);
-        --cgu-skip: light-dark(#b45309, #fbbf24);
+        --cgu-warn-bg: light-dark(#fef6e4, rgba(243, 152, 0, 0.12));
+        --cgu-warn-fg: light-dark(#6b4400, #ffd07a);
+        --cgu-notes-bg: light-dark(#ffffff, #14101d);
+        --cgu-ok: light-dark(#2e8b57, #5cd690);
+        --cgu-skip: light-dark(#b45309, #ffd07a);
         --cgu-err: light-dark(#dc2626, #f87171);
-        --cgu-sec-bg: light-dark(#edeff3, #283044);
-        --cgu-sec-fg: light-dark(#1e2638, #e7e9ef);
-        --cgu-sec-hover: light-dark(#e2e5eb, #313a50);
+        --cgu-sec-bg: light-dark(#f0ebf8, #2b2240);
+        --cgu-sec-fg: light-dark(#1e1533, #f4f0fa);
+        --cgu-sec-hover: light-dark(#e5dcf5, #382c52);
       }
       #cgu-dl-overlay {
         position: fixed;
@@ -298,7 +299,7 @@ function pageOverlay(s) {
         height: 100%;
         width: 0%;
         border-radius: 999px;
-        background: var(--cgu-accent);
+        background: linear-gradient(90deg, #6b3fa0, #f39800);
         transition: width 0.22s ease;
       }
       #cgu-dl-overlay .cgu-dl-bar.cgu-dl-indet {
@@ -367,7 +368,7 @@ function pageOverlay(s) {
       #cgu-dl-overlay button:disabled { opacity: 0.55; cursor: not-allowed; }
       #cgu-dl-overlay .cgu-btn-primary {
         background: var(--cgu-accent);
-        color: var(--cgu-bg);
+        color: var(--cgu-accent-fg);
       }
       #cgu-dl-overlay .cgu-btn-primary:hover:not(:disabled) { background: var(--cgu-accent-hover); }
       #cgu-dl-overlay .cgu-btn-secondary {
