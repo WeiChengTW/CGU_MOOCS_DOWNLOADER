@@ -39,16 +39,35 @@ async function pageListCourses() {
     return null;
   };
 
-  // 1. 先從 /learn/mycourse/index.php 抓取課程（注意此頁有分頁，通常只含最近 1-2 學期）
-  const baseCourses = [...d.querySelectorAll('a[onclick]')]
-    .map((a) => {
-      const m = a.getAttribute('onclick').match(/chgCourse\((\d+),\s*1,\s*1\)/);
-      if (!m) return null;
-      return { id: m[1], name: a.textContent.trim(), rowText: a.closest('tr')?.textContent || '' };
-    })
-    .filter(Boolean);
+  // 1. 先從 /learn/mycourse/index.php 抓取課程（注意此頁有分頁，且助教／教師身分可能是 parent.chgCourse(id, 1, 2) 等寫法）
+  const isBetterName = (next, prev) => {
+    if (!next) return false;
+    if (!prev) return true;
+    const nextIsDigits = /^\d+$/.test(next);
+    const prevIsDigits = /^\d+$/.test(prev);
+    if (nextIsDigits !== prevIsDigits) return !nextIsDigits;
+    return next.length > prev.length;
+  };
 
-  const baseIds = new Set(baseCourses.map((c) => c.id));
+  const baseMap = new Map();
+  for (const el of d.querySelectorAll('[onclick], a[href*="chgCourse"]')) {
+    const raw = `${el.getAttribute('onclick') || ''} ${el.getAttribute('href') || ''}`;
+    const m = raw.match(/chgCourse\(\s*['"]?(\d{5,})['"]?\s*(?:,|\))/);
+    if (!m) continue;
+    const id = m[1];
+    if (id === '10000000') continue; // 略過 WMPro 根節點／系統項目
+    const name = (el.textContent || '').trim();
+    const rowText = el.closest('tr')?.textContent || '';
+    const prev = baseMap.get(id);
+    if (!prev) {
+      baseMap.set(id, { id, name, rowText });
+    } else {
+      if (isBetterName(name, prev.name)) prev.name = name;
+      if (!prev.rowText.trim() && rowText.trim()) prev.rowText = rowText;
+    }
+  }
+  const baseCourses = [...baseMap.values()];
+  const baseIds = new Set(baseMap.keys());
   const merged = new Map();
 
   // 2. 掃描同源 frames 與 /learn/sysbar.php 的完整課程 <select>（WMPro 頂部課程選單包含全部歷年課程）
@@ -64,20 +83,30 @@ async function pageListCourses() {
   let currentCid = null;
 
   const extractFromSelect = (doc, isLiveFrame) => {
+    let best = null;
     for (const sel of doc.querySelectorAll('select')) {
       const opts = [...sel.options]
-        .map((o) => ({ id: (o.value || '').trim(), name: o.textContent.trim() }))
+        .map((o) => ({ id: (o.value || '').trim(), name: (o.textContent || '').trim() }))
         .filter((o) => /^\d{5,}$/.test(o.id) && o.id !== '10000000' && o.name);
       if (!opts.length) continue;
-      // 只要有任一課程 ID 與 mycourse/index.php 命中，即可確認這是完整的課程下拉選單
       const hits = opts.filter((o) => baseIds.has(o.id)).length;
-      if (hits >= Math.min(2, baseIds.size) && hits > 0) {
-        if (isLiveFrame) {
-          const val = (sel.value || '').trim();
-          if (/^\d{5,}$/.test(val) && val !== '10000000') currentCid = val;
-        }
-        return opts;
+      const looksLikeCourseSel = /course|chgCourse|selCourse/i.test(
+        `${sel.id || ''} ${sel.name || ''} ${sel.getAttribute('onchange') || ''}`
+      );
+      const matched =
+        baseIds.size > 0
+          ? (hits >= Math.min(2, baseIds.size) && hits > 0) || (hits > 0 && looksLikeCourseSel)
+          : looksLikeCourseSel;
+      if (!matched) continue;
+      if (!best || hits > best.hits || (hits === best.hits && opts.length > best.opts.length)) {
+        const val = (sel.value || '').trim();
+        const liveCid = isLiveFrame && /^\d{5,}$/.test(val) && val !== '10000000' ? val : null;
+        best = { opts, hits, liveCid };
       }
+    }
+    if (best) {
+      if (best.liveCid) currentCid = best.liveCid;
+      return best.opts;
     }
     return null;
   };
@@ -85,13 +114,15 @@ async function pageListCourses() {
   let fullOpts = null;
   for (let i = 0; i < docs.length; i++) {
     // docs[0] 是 fetch 下來的 mycourse/index.php，docs[1..] 才是頁面上即時的 frames
-    fullOpts = extractFromSelect(docs[i], i > 0);
-    if (fullOpts && fullOpts.length > baseCourses.length) break;
+    const found = extractFromSelect(docs[i], i > 0);
+    if (found && found.length > (fullOpts?.length || 0)) {
+      fullOpts = found;
+    }
   }
 
   // 若目前頁面 frames 找不到（例如停在非標準頁），再嘗試抓 WMPro 頂部選單頁
-  if ((!fullOpts || fullOpts.length <= baseCourses.length) && baseIds.size > 0) {
-    for (const path of ['/learn/sysbar.php', '/learn/my_sysbar.php']) {
+  if (!fullOpts || fullOpts.length <= baseCourses.length) {
+    for (const path of ['/learn/sysbar.php', '/learn/my_sysbar.php', '/teach/sysbar.php']) {
       try {
         const resp = await fetch(path);
         if (!resp.ok) continue;
@@ -110,7 +141,7 @@ async function pageListCourses() {
     if (!merged.has(c.id)) merged.set(c.id, { id: c.id, name: c.name, rowText: '' });
   }
   for (const c of baseCourses) {
-    if (!merged.has(c.id)) merged.set(c.id, c);
+    if (!merged.has(c.id)) merged.set(c.id, { ...c, name: c.name || `課程 ${c.id}` });
   }
 
   const courses = [...merged.values()].map((c) => {
